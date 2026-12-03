@@ -1,5 +1,5 @@
 // Funciona sem internet: guarda o app no celular e busca a versão nova quando houver conexão.
-const VERSAO = 'meu-treino-v3';
+const VERSAO = 'meu-treino-v4';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
