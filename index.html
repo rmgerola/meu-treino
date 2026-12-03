@@ -569,7 +569,7 @@ const DIA_RX=/^(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)
 const DIA_N={domingo:0,segunda:1,'terça':2,terca:2,quarta:3,quinta:4,sexta:5,'sábado':6,sabado:6};
 const TREINO_RX=/^(treino\s+(?:[a-z]|\d+)|dia\s+\d+)\b\s*(?:[—–:-]\s*(.*))?$/i;
 const EX_RX=/^(?:\d+\s*[.)-]\s*|[•*-]\s*)?(.+?)\s*(?:[—–:-]+\s*)?(\d+)\s*[x×]\s*(\d+(?:\s*[–-]\s*\d+)?)\s*(seg(?:undos?)?|s\b|min(?:utos?)?)?\.?\s*(.*)$/i;
-const CARDIO_RX=/^(?:cardio\s*\d*\s*:?\s*)?(.+?)\s*(?:[—–:-]+\s*)?(\d+)\s*(?:[–-]\s*\d+\s*)?min(?:utos?)?\.?\s*(.*)$/i;
+const CARDIO_RX=/^(?:cardio\s*\d*\s*[:—–-]?\s*)?(.+?)\s*(?:[—–:-]+\s*)?(\d+)\s*(?:[–-]\s*\d+\s*)?min(?:utos?)?\.?\s*(.*)$/i;
 const PRINCIPAIS=/leg ?press|supino|remada|puxada|chest press|desenvolvimento|agachamento|terra|hack|levantamento|barra fixa|pulldown|press/i;
 const titulo=s=>s.toLowerCase().replace(/(^|\s|-)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|E|Com|Na|No|Em|C\/)\b/g,w=>w.toLowerCase()).replace(/\b(A|B|C|D|E|Rir)\b$/g,w=>w.toUpperCase());
 const limpaNota=s=>s.replace(/^[\s(.,;–—-]+|[\s).]+$/g,'').trim();
@@ -588,9 +588,10 @@ function lerTexto(txt){
     const tr=l.match(TREINO_RX);
     if(tr){t={id:uid(),dia:'',nome:titulo(tr[2]?tr[1]+' · '+tr[2]:tr[1]),foco:'',itens:[]};treinos.push(t);ultimo=null;esperaCardio=false;continue}
     if(!t){if(!/^(foco|método|metodo|frequ|dura|objetivo|adapta|treino\b)/i.test(l)||/objetivo/i.test(l))regras.push(l);continue}
-    const fc=l.match(/^foco\s*:\s*(.+)$/i);
+    const fc=l.match(/^foco(?:\s+d[oa]\s+dia)?\s*:\s*(.+)$/i);
     if(fc){t.foco=titulo(fc[1]);continue}
-    if(/^cardio\s*\d*\s*:?\s*$/i.test(l)){esperaCardio=true;continue}
+    const ln=l.replace(/^\d+\s*[.)-]\s*/,'');// cardio pode vir numerado: "1. CARDIO 1 — Esteira: 10 min"
+    if(/^cardio\s*\d*\s*:?\s*$/i.test(ln)){esperaCardio=true;continue}
     const ex=/\d+\s*[x×]\s*\d/.test(l)?l.match(EX_RX):null;
     if(ex&&!esperaCardio){
       let nome=ex[1].replace(/\s*\(.*$/,'').replace(/[,;]?\s*se\s+(for\s+)?indolor/i,'').trim();let nota=limpaNota((ex[5]||'')+' '+((ex[1].match(/\((.*)\)/)||[])[1]||''));
@@ -599,8 +600,8 @@ function lerTexto(txt){
       const tipo=PRINCIPAIS.test(nome)?'p':'i';
       ultimo={t:'ex',id:uid(),nome,series:+ex[2],reps:ex[3].replace(/\s*-\s*/,'–').replace(/\s+/g,''),tipo,desc:seg?60:(tipo==='p'?120:75),carga:0,un:seg?'seg':'reps',nota,opc};
       t.itens.push(ultimo);continue}
-    const cd=l.match(CARDIO_RX);
-    if(cd&&(esperaCardio||/^cardio/i.test(l))){
+    const cd=ln.match(CARDIO_RX);
+    if(cd&&(esperaCardio||/^(cardio|esteira|bike|bicicleta|escada|el[ií]ptico|transport|corrida|caminhada)/i.test(ln))){
       ultimo={t:'cardio',id:uid(),nome:cd[1].replace(/^cardio\s*\d*\s*:?\s*/i,'').trim(),min:+cd[2],nota:limpaNota(cd[3]||'')};
       t.itens.push(ultimo);esperaCardio=false;continue}
     // linha solta: observação do item anterior
