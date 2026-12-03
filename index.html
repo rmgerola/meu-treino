@@ -120,7 +120,7 @@ nav button.on{color:var(--acc)}
 .ic{width:32px;height:32px;border-radius:9px;border:none;background:var(--card2);color:var(--mut);font-size:14px;cursor:pointer;flex:none}
 .ic.del{color:var(--red)}
 .add{display:flex;gap:8px;margin-top:6px}
-.field,.add input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:12px 13px;font-size:15px;outline:none;font-family:inherit}
+.field,.add input,select,textarea{resize:vertical;line-height:1.45;width:100%;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:12px 13px;font-size:15px;outline:none;font-family:inherit}
 .add button{background:var(--acc);border:none;border-radius:12px;padding:0 16px;font-weight:800;font-size:20px;cursor:pointer;flex:none}
 .sugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .sugg button{background:var(--card2);border:none;color:var(--mut);font-size:12px;padding:6px 10px;border-radius:99px;cursor:pointer}
@@ -190,15 +190,18 @@ nav button.on{color:var(--acc)}
   </div>
   <div class="sec">Plano de treino</div>
   <div class="esc" id="su-plano">
-    <button data-p="fb" class="on">Full Body 5x · Força + Emagrecimento<small>Seg a sex · cardio intercalado</small></button>
+    <button data-p="txt" class="on">Colar meu treino em texto<small>Cole o treino do jeito que o professor mandou</small></button>
     <button data-p="zero">Começar do zero<small>Monto meus próprios treinos</small></button>
     <button data-p="imp">Importar de outro celular<small>Usar um arquivo de backup ou plano exportado</small></button>
+  </div>
+  <div id="su-txtbox">
+    <textarea id="su-txt" rows="9" placeholder="Cole aqui o seu treino…"></textarea>
+    <button class="link" data-modelo="su-txt" style="text-align:left;margin-top:4px;padding:4px 0">Ver exemplo do formato</button>
   </div>
   <div id="su-imp" class="hide">
     <input type="file" id="su-file" accept=".json,application/json" class="field">
   </div>
   <button class="btn" id="su-ok">Começar</button>
-  <button class="link" id="su-demo">Ver demonstração com dados de exemplo</button>
 </section>
 
 <!-- ===== TREINO ===== -->
@@ -328,15 +331,23 @@ nav button.on{color:var(--acc)}
   <div class="row2"><button class="btn ghost" id="novo-treino">＋ Novo treino</button><button class="btn ghost" id="dup-treino">Duplicar</button></div>
   <button class="btn ghost red" id="apagar-treino">Excluir este treino</button>
 
+  <div class="sec">Colar treino em texto</div>
+  <p style="font-size:13px;color:var(--mut);margin:0 0 8px;line-height:1.5">Cole o treino como o professor mandou: um dia por bloco (SEGUNDA-FEIRA — FULL BODY A), FOCO, exercícios no formato "Nome — 4x10" e cardio como "Esteira — 5 minutos". O que vier depois de REGRAS vira as regras do treino.</p>
+  <textarea id="cola-txt" rows="8" placeholder="Cole aqui o seu treino…"></textarea>
+  <button class="link" data-modelo="cola-txt" style="text-align:left;margin-top:4px;padding:4px 0">Ver exemplo do formato</button>
+  <div class="row2"><button class="btn" id="cola-sub">Substituir treinos</button><button class="btn ghost" id="cola-add">Adicionar</button></div>
+
+  <div class="sec">Regras e observações</div>
+  <textarea id="cfg-regras" rows="6" placeholder="Regras do treino (aparecem na tela do treino)"></textarea>
+
   <div class="sec">Programa</div>
-  <div class="form"><label class="full">Início do programa (para contar as semanas 1–8)<input id="cfg-inicio" type="date"></label></div>
+  <div class="form"><label class="full">Início do programa (para contar as semanas)<input id="cfg-inicio" type="date"></label></div>
 
   <div class="sec">Outro celular / backup</div>
   <p style="font-size:13px;color:var(--mut);margin:0 0 4px;line-height:1.5">Os dados ficam só neste aparelho. Para passar o plano para outro celular, exporte aqui e importe lá. O outro celular mantém o próprio nome, medidas e histórico.</p>
   <div class="row2"><button class="btn ghost" id="exp-plano">Exportar plano</button><button class="btn ghost" id="exp-tudo">Backup completo</button></div>
   <button class="btn ghost" id="imp-bt">Importar arquivo…</button>
   <input type="file" id="imp-file" accept=".json,application/json" class="hide">
-  <button class="btn ghost" id="restaurar">Restaurar plano Full Body original</button>
   <button class="btn ghost red" id="zerar">Apagar tudo deste celular</button>
 </section>
 
@@ -375,74 +386,91 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 function confirma(btn,fn){if(btn.dataset.c){delete btn.dataset.c;fn()}else{btn.dataset.c=1;const o=btn.textContent;btn.textContent='Toque de novo para confirmar';setTimeout(()=>{if(btn.dataset.c){delete btn.dataset.c;btn.textContent=o}},3000)}}
 
 /* ================= plano Full Body ================= */
-const NOTA_ESTEIRA='Inclinação 3–5%, velocidade confortável';
-const NOTA_ESCADA='Ritmo moderado, sem sprint e sem apoiar o peso nos corrimãos';
 function E(nome,series,reps,tipo,o={}){return{t:'ex',id:uid(),nome,series,reps:String(reps),tipo,desc:o.desc??(tipo==='p'?120:75),carga:o.carga??0,un:o.un||'reps',nota:o.nota||'',opc:!!o.opc}}
-function C(nome,min){return{t:'cardio',id:uid(),nome,min,nota:nome==='Escada'?NOTA_ESCADA:NOTA_ESTEIRA}}
-const LP={nota:'Não forçar amplitude'};
-function planoFullBody(){return[
- {id:'seg',dia:1,nome:'Full Body A',foco:'Força',itens:[
-  E('Leg Press 45°',4,10,'p',LP),E('Supino máquina',4,'8–10','p'),C('Esteira inclinada',5),
-  E('Remada articulada c/ apoio no peito',4,10,'p'),E('Cadeira flexora',3,12,'i'),C('Escada',5),
-  E('Desenvolvimento máquina c/ encosto',3,10,'p'),E('Panturrilha sentada',3,15,'i')]},
- {id:'ter',dia:2,nome:'Full Body B',foco:'Força + Condicionamento',itens:[
-  E('Cadeira extensora',3,12,'i'),E('Puxada frontal pegada neutra',4,10,'p'),C('Esteira inclinada',5),
-  E('Chest Press',3,10,'p'),E('Mesa flexora',3,12,'i'),C('Escada',5),
-  E('Rosca bíceps na polia',3,12,'i'),E('Tríceps corda',3,12,'i'),
-  E('Abdominal na máquina',2,12,'i',{opc:true,nota:'Somente se não provocar dor'})]},
- {id:'qua',dia:3,nome:'Full Body C',foco:'Hipertrofia + Fortalecimento',itens:[
-  E('Leg Press 45°',3,12,'p',LP),E('Supino inclinado máquina',3,12,'p'),C('Escada',5),
-  E('Remada articulada c/ apoio no peito',3,12,'p'),E('Cadeira flexora',3,12,'i'),C('Esteira inclinada',5),
-  E('Elevação lateral sentada c/ encosto',3,15,'i'),E('Panturrilha sentada',3,'15–20','i'),
-  E('Prancha elevada com apoio',2,'20–30','i',{un:'seg',opc:true,desc:60,nota:'Somente se indolor'})]},
- {id:'qui',dia:4,nome:'Full Body A',foco:'Progressão de força',itens:[
-  E('Leg Press 45°',3,10,'p',LP),E('Supino máquina',4,8,'p'),C('Esteira inclinada',5),
-  E('Puxada frontal',3,10,'p'),E('Cadeira extensora',3,12,'i'),C('Escada',5),
-  E('Desenvolvimento máquina c/ encosto',3,12,'p'),E('Rosca bíceps na polia',3,12,'i'),E('Tríceps corda',3,12,'i')]},
- {id:'sex',dia:5,nome:'Full Body B',foco:'Densidade muscular + Condicionamento',itens:[
-  E('Cadeira extensora',3,12,'i'),E('Chest Press',3,12,'p'),C('Escada',5),
-  E('Remada articulada c/ apoio no peito',3,12,'p'),E('Cadeira flexora',3,12,'i'),C('Esteira inclinada',5),
-  E('Rosca martelo sentada',3,12,'i'),E('Tríceps corda',3,12,'i'),E('Panturrilha sentada',3,15,'i')]}
-]}
-const REGRAS=`<b>Intensidade</b>Principais: RIR 2 (parar com 2 reps "sobrando"). Complementares: RIR 1–2. Evitar falha nos pesados; priorizar execução e amplitude confortável.
-<b>Descanso</b>Principais: 90–120 s · Isoladores: 60–75 s (o cronômetro já usa isso).
-<b>Cardio</b>Esteira 3–5% de inclinação. Escada em ritmo moderado. Começar com 5 min e subir aos poucos para 7–10 min. Com dor lombar: reduzir intensidade ou trocar por bike.
-<b>Cuidados com a lombar</b>Priorizar máquinas com apoio. Evitar stiff, terra livre e remada curvada nesta fase. Não forçar amplitude no leg press. Não confundir desconforto muscular com dor lombar.`;
-const FASES=['Adaptação e técnica','Adaptação e técnica','Aumentar cargas gradualmente','Aumentar cargas gradualmente','Intensificar mantendo a execução','Intensificar mantendo a execução','Consolidar e avaliar a recuperação','Consolidar e avaliar a recuperação'];
+function C(nome,min){return{t:'cardio',id:uid(),nome,min,nota:''}}
 const MEDIDAS=[['peso','Peso','kg'],['cintura','Cintura','cm'],['abdomen','Abdômen','cm'],['quadril','Quadril','cm'],['peito','Peito','cm'],['braco','Braço','cm'],['coxa','Coxa','cm'],['gordura','% Gordura','%']];
+const MODELO=`SEGUNDA-FEIRA — TREINO A
+FOCO: FORÇA
+
+1. Leg Press 45° — 4x10
+2. Supino máquina — 4x8–10
+
+CARDIO 1:
+Esteira inclinada — 5 minutos
+Inclinação 3–5%, velocidade confortável.
+
+3. Remada baixa — 3x12
+4. Prancha — 3x30 segundos (se indolor)
+
+TERÇA-FEIRA — TREINO B
+FOCO: CONDICIONAMENTO
+
+1. Cadeira extensora — 3x12
+2. Puxada frontal — 4x10
+
+REGRAS
+DESCANSO:
+• Principais: 90–120 segundos.
+PROGRESSÃO:
+Semanas 1–2: adaptação e técnica.
+Semanas 3–4: aumentar as cargas.`;
+/* ================= ler treino escrito em texto ================= */
+const DIA_RX=/^(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)(?:[\s-]*feira)?\s*(?:[—–:-]\s*(.*))?$/i;
+const DIA_N={domingo:0,segunda:1,'terça':2,terca:2,quarta:3,quinta:4,sexta:5,'sábado':6,sabado:6};
+const TREINO_RX=/^(treino\s+(?:[a-z]|\d+)|dia\s+\d+)\b\s*(?:[—–:-]\s*(.*))?$/i;
+const EX_RX=/^(?:\d+\s*[.)-]\s*|[•*-]\s*)?(.+?)\s*(?:[—–:-]+\s*)?(\d+)\s*[x×]\s*(\d+(?:\s*[–-]\s*\d+)?)\s*(seg(?:undos?)?|s\b|min(?:utos?)?)?\.?\s*(.*)$/i;
+const CARDIO_RX=/^(?:cardio\s*\d*\s*:?\s*)?(.+?)\s*(?:[—–:-]+\s*)?(\d+)\s*(?:[–-]\s*\d+\s*)?min(?:utos?)?\.?\s*(.*)$/i;
+const PRINCIPAIS=/leg ?press|supino|remada|puxada|chest press|desenvolvimento|agachamento|terra|hack|levantamento|barra fixa|pulldown|press/i;
+const titulo=s=>s.toLowerCase().replace(/(^|\s|-)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|E|Com|Na|No|Em|C\/)\b/g,w=>w.toLowerCase()).replace(/\b(A|B|C|D|E|Rir)\b$/g,w=>w.toUpperCase());
+const limpaNota=s=>s.replace(/^[\s(.,;–—-]+|[\s).]+$/g,'').trim();
+function lerTexto(txt){
+  const L=txt.split(/\r?\n/).map(l=>l.trim());
+  const treinos=[];let t=null,ultimo=null,esperaCardio=false,regras=[],emRegras=false,fases=[];
+  for(const raw of L){
+    const l=raw.replace(/\*+/g,'').trim();
+    if(!l||/^[━─=_~*-]{3,}$/.test(l))continue;
+    const fs=l.match(/^semanas?\s*(\d+)\s*(?:[–-]\s*(\d+))?\s*:\s*(.+)$/i);
+    if(fs){const a=+fs[1],b=+(fs[2]||fs[1]);const f=limpaNota(fs[3]);for(let i=a;i<=b;i++)fases[i-1]=f[0].toUpperCase()+f.slice(1);}
+    if(/^(regras|observa[cç][oõ]es|orienta[cç][oõ]es|dicas)\b/i.test(l)){emRegras=true;continue}
+    if(emRegras){regras.push(l);continue}
+    const d=l.match(DIA_RX);
+    if(d){t={id:uid(),dia:DIA_N[d[1].toLowerCase()],nome:d[2]?titulo(d[2]):titulo(d[1]),foco:'',itens:[]};treinos.push(t);ultimo=null;esperaCardio=false;continue}
+    const tr=l.match(TREINO_RX);
+    if(tr){t={id:uid(),dia:'',nome:titulo(tr[2]?tr[1]+' · '+tr[2]:tr[1]),foco:'',itens:[]};treinos.push(t);ultimo=null;esperaCardio=false;continue}
+    if(!t){if(!/^(foco|método|metodo|frequ|dura|objetivo|adapta|treino\b)/i.test(l)||/objetivo/i.test(l))regras.push(l);continue}
+    const fc=l.match(/^foco\s*:\s*(.+)$/i);
+    if(fc){t.foco=titulo(fc[1]);continue}
+    if(/^cardio\s*\d*\s*:?\s*$/i.test(l)){esperaCardio=true;continue}
+    const ex=/\d+\s*[x×]\s*\d/.test(l)?l.match(EX_RX):null;
+    if(ex&&!esperaCardio){
+      let nome=ex[1].replace(/\s*\(.*$/,'').replace(/[,;]?\s*se\s+(for\s+)?indolor/i,'').trim();let nota=limpaNota((ex[5]||'')+' '+((ex[1].match(/\((.*)\)/)||[])[1]||''));
+      const seg=/^s/i.test(ex[4]||'');
+      const opc=/se\s+(for\s+)?indolor|não provocar dor|nao provocar dor|sem dor/i.test(l);
+      const tipo=PRINCIPAIS.test(nome)?'p':'i';
+      ultimo={t:'ex',id:uid(),nome,series:+ex[2],reps:ex[3].replace(/\s*-\s*/,'–').replace(/\s+/g,''),tipo,desc:seg?60:(tipo==='p'?120:75),carga:0,un:seg?'seg':'reps',nota,opc};
+      t.itens.push(ultimo);continue}
+    const cd=l.match(CARDIO_RX);
+    if(cd&&(esperaCardio||/^cardio/i.test(l))){
+      ultimo={t:'cardio',id:uid(),nome:cd[1].replace(/^cardio\s*\d*\s*:?\s*/i,'').trim(),min:+cd[2],nota:limpaNota(cd[3]||'')};
+      t.itens.push(ultimo);esperaCardio=false;continue}
+    // linha solta: observação do item anterior
+    if(ultimo){ultimo.nota=limpaNota((ultimo.nota?ultimo.nota+' · ':'')+l);continue}
+    t.foco=t.foco||l;
+  }
+  // descanso escrito nas regras (ex.: "principais: 90–120 segundos") vale para todos os exercícios
+  const txtR=regras.join('\n');const dsc=rx=>{const m=txtR.match(rx);return m?+(m[2]||m[1]):null};
+  const dP=dsc(/principa\w*\s*:\s*(\d+)(?:\s*[–-]\s*(\d+))?\s*s/i),dI=dsc(/(?:isolador|complementar|acess[oó]ri)\w*\s*:\s*(\d+)(?:\s*[–-]\s*(\d+))?\s*s/i);
+  treinos.forEach(x=>x.itens.forEach(i=>{if(i.t==='ex'&&i.un!=='seg'){if(i.tipo==='p'&&dP)i.desc=dP;if(i.tipo==='i'&&dI)i.desc=dI}}));
+  return{treinos:treinos.filter(x=>x.itens.length),regras:regras.join('\n').trim(),fases:fases.filter(Boolean).length?fases:[]};
+}
 
 /* ================= estado ================= */
-const novoEstado=()=>({v:2,perfil:{nome:'',altura:null,nasc:''},inicio:dk(),treinos:[],regras:false,historico:[],medidas:[],metas:{peso:null,data:'',cintura:null,gordura:null,freq:5,cargas:[]},sessao:null,atual:null,demo:false});
+const novoEstado=()=>({v:2,perfil:{nome:'',altura:null,nasc:''},inicio:dk(),treinos:[],regras:'',fases:[],historico:[],medidas:[],metas:{peso:null,data:'',cintura:null,gordura:null,freq:5,cargas:[]},sessao:null,atual:null,demo:false});
 let D;
 try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.v)D=novoEstado();
+if(typeof D.regras!=='string')D.regras='';if(!Array.isArray(D.fases))D.fases=[];
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
-
-/* ================= dados de exemplo ================= */
-const BASE={'Leg Press 45°':140,'Supino máquina':40,'Remada articulada c/ apoio no peito':45,'Cadeira flexora':35,'Desenvolvimento máquina c/ encosto':25,'Panturrilha sentada':30,'Cadeira extensora':40,'Puxada frontal pegada neutra':50,'Puxada frontal':50,'Chest Press':40,'Mesa flexora':30,'Rosca bíceps na polia':20,'Tríceps corda':20,'Abdominal na máquina':25,'Supino inclinado máquina':30,'Elevação lateral sentada c/ encosto':8,'Rosca martelo sentada':12,'Prancha elevada com apoio':0};
-function carregarDemo(){
-  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
-  D=novoEstado();D.demo=true;D.regras=true;D.treinos=planoFullBody();
-  D.perfil={nome:'Exemplo',altura:178,nasc:''};
-  const ini=new Date();ini.setDate(ini.getDate()-17);D.inicio=dk(ini);
-  const hoje=dk();const d=new Date(ini);let n=0;
-  while(dk(d)<hoje){
-    const t=D.treinos.find(x=>x.dia===d.getDay());
-    if(t&&r()<.88){const p=n++/12;
-      D.historico.push({data:dk(d),treino:t.id,nome:t.nome,
-        ex:t.itens.filter(i=>i.t==='ex').map(i=>{const R=parseReps(i.reps);const b=BASE[i.nome]??20;
-          return{nome:i.nome,un:i.un,sets:Array.from({length:i.series},()=>({kg:i.un==='seg'?0:Math.round(b*(1+.12*p)/2.5)*2.5,reps:R.min+Math.round(r()*(R.max-R.min))}))}}),
-        cardio:t.itens.filter(i=>i.t==='cardio').map(i=>({nome:i.nome,min:5}))});}
-    d.setDate(d.getDate()+1);
-  }
-  D.treinos.forEach(t=>t.itens.forEach(i=>{if(i.t==='ex'){const u=ultimo(i.nome);if(u)i.carga=Math.max(...u.sets.map(x=>x.kg))}}));
-  const m=new Date(ini);m.setDate(m.getDate()-2);let k=0;
-  while(dk(m)<=hoje){const w=k/7;
-    D.medidas.push({data:dk(m),peso:+(93.4-.5*w+(r()-.5)*.6).toFixed(1),cintura:k%6===0?+(104-.6*w).toFixed(1):null,abdomen:k%6===0?+(106-.7*w).toFixed(1):null,gordura:k%6===0?+(27-.4*w).toFixed(1):null,braco:k===0?38:null,coxa:k===0?62:null,peito:k===0?108:null,quadril:k===0?106:null});
-    m.setDate(m.getDate()+3);k+=3;}
-  D.metas={peso:85,data:dk(new Date(Date.now()+86400000*90)),cintura:95,gordura:20,freq:5,cargas:[{nome:'Leg Press 45°',kg:180},{nome:'Supino máquina',kg:55}]};
-  salvar();
-}
 
 /* ================= helpers de histórico ================= */
 const treino=()=>D.treinos.find(t=>t.id===D.atual)||D.treinos[0];
@@ -508,7 +536,7 @@ function renderHoje(){
   const hoje=new Date();
   $('#hoje-ola').textContent=`Olá, ${D.perfil.nome||'atleta'} · ${DIAS_L[hoje.getDay()]}, ${hoje.toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}`;
   const sem=semanaPrograma();
-  $('#fase').innerHTML=D.regras?(sem<=8?`Semana <b>${sem}</b> de 8 · ${FASES[sem-1]}`:`Programa de 8 semanas concluído · hora de reavaliar`):'';
+  const nf_=D.fases.length;$('#fase').innerHTML=nf_?(sem<=nf_?`Semana <b>${sem}</b> de ${nf_} · ${esc(D.fases[sem-1])}`:`Programa de ${nf_} semanas concluído · hora de reavaliar`):'';
   $('#streak').textContent=streak();
   if(!D.treinos.length){$('#lista-ex').innerHTML='<div class="empty">Nenhum treino ainda.<br>Vá em <b>Editar</b> para montar o seu.</div>';$('#chips-hoje').innerHTML='';$('#finalizar').classList.add('hide');return}
   $('#finalizar').classList.remove('hide');
@@ -517,7 +545,7 @@ function renderHoje(){
   $('#hoje-tit').textContent=t.nome;
   $('#foco').textContent=t.foco?'Foco: '+t.foco:'Progresso';
   $('#hoje-ok').innerHTML=D.historico.some(h=>h.data===dk()&&h.treino===t.id)?'<div class="ok-banner">✓ Você já concluiu este treino hoje. Bom trabalho!</div>':'';
-  $('#regras-box').innerHTML=D.regras?`<details class="regras"><summary>📋 Regras do treino</summary><div>${REGRAS}</div></details>`:'';
+  $('#regras-box').innerHTML=D.regras?`<details class="regras"><summary>📋 Regras do treino</summary><div>${D.regras.split('\n').map(l=>/:$/.test(l)?`<b>${esc(l.slice(0,-1))}</b>`:esc(l)+'<br>').join('')}</div></details>`:'';
   let tot=0,ok=0;
   $('#lista-ex').innerHTML=t.itens.map(it=>{
     if(it.t==='cardio'){const c=S.itens[it.id];tot++;if(c.ok)ok++;
@@ -533,7 +561,7 @@ function renderHoje(){
     return `<div class="ex ${done?'done':''} ${open?'open':''} ${pul?'pulado':''}" data-id="${it.id}">
       <div class="ex-h"><div class="ck">${done?'✓':''}</div>
         <div class="nm"><b>${esc(it.nome)}</b><span>${pul?'Pulado hoje':`${f}/${ss.length} séries · ${esc(it.reps)} ${seg?'seg':'reps'} · descanso ${it.desc}s`}</span>
-        ${!seg&&!pul?`<div class="cargas">${u?`<span>Anterior <b>${nf(Math.max(...u.sets.map(s=>s.kg)))} kg</b></span><span class="sep">→</span>`:''}<span>Hoje <b class="hj">${nf(Math.max(...ss.map(s=>s.kg)))} kg</b></span>${u&&Math.max(...ss.map(s=>s.kg))>Math.max(...u.sets.map(s=>s.kg))?`<span class="dn">▲ ${nf(Math.max(...ss.map(s=>s.kg))-Math.max(...u.sets.map(s=>s.kg)))}</span>`:''}</div>`:''}
+        ${!seg&&!pul&&(u||Math.max(...ss.map(s=>s.kg))>0)?`<div class="cargas">${u?`<span>Anterior <b>${nf(Math.max(...u.sets.map(s=>s.kg)))} kg</b></span><span class="sep">→</span>`:''}<span>Hoje <b class="hj">${nf(Math.max(...ss.map(s=>s.kg)))} kg</b></span>${u&&Math.max(...ss.map(s=>s.kg))>Math.max(...u.sets.map(s=>s.kg))?`<span class="dn">▲ ${nf(Math.max(...ss.map(s=>s.kg))-Math.max(...u.sets.map(s=>s.kg)))}</span>`:''}</div>`:''}
         <div class="tags">${it.tipo==='p'?'<span class="tag p">Principal · RIR 2</span>':'<span class="tag">Complementar · RIR 1–2</span>'}${it.opc?'<span class="tag w">Se indolor</span>':''}${subirCarga(it)?'<span class="tag up">↑ Subir carga</span>':''}${novoPR?'<span class="tag pr">NOVO RECORDE</span>':''}</div></div>
       </div>
       <div class="sets">
@@ -619,7 +647,7 @@ function linha(pts,{meta=null,un=''}={}){
   <text x="${pl}" y="${H-5}" fill="#8b909c" font-size="10">${fmt(pts[0].k)}</text>
   <text x="${W-pr}" y="${H-5}" fill="#8b909c" font-size="10" text-anchor="end">${fmt(pts[pts.length-1].k)}</text></svg>`;
 }
-const demoBanner=()=>D.demo?`<div class="demo"><span>Você está vendo dados de exemplo.</span><button id="limpar-demo">Começar de verdade</button></div>`:'';
+const demoBanner=()=>false&&D.demo?`<div class="demo"><span>Você está vendo dados de exemplo.</span><button id="limpar-demo">Começar de verdade</button></div>`:'';
 function bindDemo(){const b=$('#limpar-demo');if(b)b.onclick=()=>confirma(b,()=>{D=novoEstado();salvar();iniciar()})}
 
 /* ================= CORPO ================= */
@@ -719,7 +747,7 @@ function renderEditar(){
   chips($('#chips-ed'),renderEditar);
   const t=treino();
   $('#ed-nome').value=t.nome;$('#ed-foco').value=t.foco||'';$('#ed-dia').value=t.dia??'';
-  $('#cfg-inicio').value=D.inicio;
+  $('#cfg-inicio').value=D.inicio;$('#cfg-regras').value=D.regras||'';
   $('#lista-ed').innerHTML=t.itens.map((it,i)=>{
     const acts=`<button class="ic" data-a="up">↑</button><button class="ic" data-a="down">↓</button><button class="ic del" data-a="del">✕</button>`;
     if(it.t==='cardio')return`<div class="ed cd" data-i="${i}"><div class="ed-top"><span>🏃</span><input data-f="nome" value="${esc(it.nome)}">${acts}</div>
@@ -758,12 +786,26 @@ $('#add-cardio').onclick=()=>{treino().itens.push(C('Esteira inclinada',5));D.se
 $('#ed-nome').onchange=e=>{treino().nome=e.target.value.trim()||treino().nome;salvar();renderEditar()};
 $('#ed-foco').onchange=e=>{treino().foco=e.target.value.trim();salvar()};
 $('#ed-dia').onchange=e=>{treino().dia=e.target.value===''?'':+e.target.value;salvar();renderEditar()};
+$('#cfg-regras').onchange=e=>{D.regras=e.target.value.trim();salvar();toast('Regras salvas')};
 $('#cfg-inicio').onchange=e=>{if(e.target.value){D.inicio=e.target.value;salvar();toast('Semana '+semanaPrograma()+' do programa')}};
 $('#novo-treino').onclick=()=>{const id=uid();D.treinos.push({id,dia:'',nome:'Novo treino',foco:'',itens:[]});D.atual=id;salvar();renderEditar();$('#ed-nome').focus();$('#ed-nome').select()};
 $('#dup-treino').onclick=()=>{const c=structuredClone(treino());c.id=uid();c.nome+=' (cópia)';c.dia='';c.itens.forEach(i=>i.id=uid());D.treinos.push(c);D.atual=c.id;salvar();renderEditar();toast('Treino duplicado')};
 $('#apagar-treino').onclick=e=>{if(D.treinos.length<2)return toast('Precisa ter ao menos 1 treino');confirma(e.target,()=>{D.treinos=D.treinos.filter(t=>t.id!==D.atual);D.atual=D.treinos[0].id;D.sessao=null;salvar();renderEditar()})};
-$('#restaurar').onclick=e=>confirma(e.target,()=>{D.treinos=planoFullBody();D.regras=true;D.atual=null;D.sessao=null;salvar();renderEditar();toast('Plano original restaurado')});
 $('#zerar').onclick=e=>confirma(e.target,()=>{try{localStorage.removeItem(KEY)}catch(x){}D=novoEstado();iniciar()});
+
+/* ================= colar texto ================= */
+function aplicarTexto(txt,modo){
+  const r=lerTexto(txt||'');
+  if(!r.treinos.length){toast('Não encontrei exercícios. Use o formato "Nome — 4x10"');return false}
+  if(modo==='sub'){D.treinos=r.treinos;D.regras=r.regras;D.fases=r.fases;D.inicio=dk()}
+  else{D.treinos.push(...r.treinos);if(r.regras)D.regras=(D.regras?D.regras+'\n':'')+r.regras;if(r.fases.length)D.fases=r.fases}
+  D.atual=null;D.sessao=null;salvar();
+  const ex=r.treinos.reduce((a,t)=>a+t.itens.filter(i=>i.t==='ex').length,0),cd=r.treinos.reduce((a,t)=>a+t.itens.filter(i=>i.t==='cardio').length,0);
+  toast(`${r.treinos.length} treinos · ${ex} exercícios${cd?' · '+cd+' cardios':''}`);return true;
+}
+$('#cola-sub').onclick=e=>{if(!$('#cola-txt').value.trim())return toast('Cole o treino no campo acima');confirma(e.target,()=>{if(aplicarTexto($('#cola-txt').value,'sub')){$('#cola-txt').value='';D.atual=D.treinos[0].id;renderEditar();window.scrollTo(0,0)}})};
+$('#cola-add').onclick=()=>{if(aplicarTexto($('#cola-txt').value,'add')){$('#cola-txt').value='';renderEditar();window.scrollTo(0,0)}};
+$$('[data-modelo]').forEach(b=>b.onclick=()=>{const t=$('#'+b.dataset.modelo);t.value=MODELO;t.focus()});
 
 /* ================= exportar / importar ================= */
 function baixar(obj,nome){
@@ -772,12 +814,12 @@ function baixar(obj,nome){
   catch(e){navigator.clipboard?.writeText(txt).then(()=>toast('Copiado para a área de transferência'))}
 }
 const slug=s=>(s||'treino').normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase();
-$('#exp-plano').onclick=()=>baixar({tipo:'plano',treinos:D.treinos,regras:D.regras},`plano-${slug(D.perfil.nome)}.json`);
+$('#exp-plano').onclick=()=>baixar({tipo:'plano',treinos:D.treinos,regras:D.regras,fases:D.fases},`plano-${slug(D.perfil.nome)}.json`);
 $('#exp-tudo').onclick=()=>baixar({tipo:'completo',dados:{...D,sessao:null}},`backup-${slug(D.perfil.nome)}-${dk()}.json`);
 $('#imp-bt').onclick=()=>$('#imp-file').click();
 function lerArquivo(file,cb){const r=new FileReader();r.onload=()=>{try{cb(JSON.parse(r.result))}catch(e){toast('Arquivo inválido')}};r.readAsText(file)}
 function aplicarImport(o,manterPerfil=true){
-  if(o.tipo==='plano'){D.treinos=o.treinos.map(t=>({...t,itens:t.itens.map(i=>({...i,carga:i.t==='ex'?0:i.carga}))}));D.regras=!!o.regras;D.atual=null;D.sessao=null;toast('Plano importado (cargas zeradas para você ajustar)')}
+  if(o.tipo==='plano'){D.treinos=o.treinos.map(t=>({...t,itens:t.itens.map(i=>({...i,carga:i.t==='ex'?0:i.carga}))}));D.regras=typeof o.regras==='string'?o.regras:'';D.fases=o.fases||[];D.atual=null;D.sessao=null;toast('Plano importado (cargas zeradas para você ajustar)')}
   else if(o.tipo==='completo'){D={...novoEstado(),...o.dados};toast('Backup restaurado')}
   else return toast('Arquivo não reconhecido');
   salvar();
@@ -785,8 +827,8 @@ function aplicarImport(o,manterPerfil=true){
 $('#imp-file').onchange=e=>{const f=e.target.files[0];if(!f)return;lerArquivo(f,o=>{aplicarImport(o);renderEditar()});e.target.value=''};
 
 /* ================= setup ================= */
-let planoEsc='fb',impObj=null;
-$$('#su-plano button').forEach(b=>b.onclick=()=>{planoEsc=b.dataset.p;$$('#su-plano button').forEach(x=>x.classList.toggle('on',x===b));$('#su-imp').classList.toggle('hide',planoEsc!=='imp')});
+let planoEsc='txt',impObj=null;
+$$('#su-plano button').forEach(b=>b.onclick=()=>{planoEsc=b.dataset.p;$$('#su-plano button').forEach(x=>x.classList.toggle('on',x===b));$('#su-imp').classList.toggle('hide',planoEsc!=='imp');$('#su-txtbox').classList.toggle('hide',planoEsc!=='txt')});
 $('#su-file').onchange=e=>{const f=e.target.files[0];if(f)lerArquivo(f,o=>{impObj=o;toast(o.tipo==='completo'?'Backup completo carregado':'Plano carregado')})};
 $('#su-ok').onclick=()=>{
   const nome=$('#su-nome').value.trim();
@@ -796,11 +838,10 @@ $('#su-ok').onclick=()=>{
   const peso=num($('#su-peso').value),cint=num($('#su-cint').value);
   if(peso||cint)D.medidas.push({data:dk(),peso,cintura:cint});
   D.metas.peso=num($('#su-meta').value);
-  if(planoEsc==='fb'){D.treinos=planoFullBody();D.regras=true}
+  if(planoEsc==='txt'){if(!aplicarTexto($('#su-txt').value,'sub'))return}
   else if(planoEsc==='imp'){if(!impObj)return toast('Escolha o arquivo');aplicarImport(impObj)}
   salvar();iniciar();
 };
-$('#su-demo').onclick=()=>{carregarDemo();iniciar()};
 
 /* ================= navegação ================= */
 const RENDER={hoje:renderHoje,corpo:renderCorpo,evo:renderEvo,editar:renderEditar};
